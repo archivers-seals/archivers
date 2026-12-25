@@ -1,0 +1,9 @@
+node_modules
+.next
+.env*.local
+.vercel
+tsconfig.tsbuildinfo
+keys/
+model/src/
+
+.vercel
