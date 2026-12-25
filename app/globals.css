@@ -231,3 +231,10 @@ footer a:hover { color: var(--text); }
 }
 
 .nav .xlink { display: inline-flex; align-items: center; }
+
+/* contract address */
+.ca { display: inline-flex; align-items: center; gap: 10px; max-width: 100%; margin-top: 18px; padding: 8px 8px 8px 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--panel); color: var(--dim); font: inherit; font-size: 13px; cursor: pointer; text-align: left; }
+.ca:hover { border-color: #2a3046; }
+.ca-l { color: var(--faint); white-space: nowrap; }
+.ca-v { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text); font-size: 12.5px; }
+.ca-c { flex: none; padding: 4px 10px; border-radius: 8px; background: #151a28; color: var(--text); font-size: 12px; min-width: 58px; text-align: center; }

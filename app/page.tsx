@@ -1,7 +1,8 @@
 import Link from 'next/link';
 import { stats } from '@/lib/coord';
 import { BOOSTS } from '@/lib/proto/pay';
-import { NAME, TICKER } from '@/lib/brand';
+import { NAME, TICKER, MINT } from '@/lib/brand';
+import { CopyCA } from '@/components/CopyCA';
 import { HeroFlow } from '@/components/HeroFlow';
 import { StartField, PhoneQR } from '@/components/Start';
 import { AskBlock } from '@/components/AskBlock';
@@ -23,6 +24,7 @@ export default async function Home() {
             <p className="sub">{NAME} cuts finalized Solana blocks into 1 MiB pieces. Your phone seals one into a copy that only its own key could have produced, then proves every five minutes that it still holds it. It runs in the browser: nothing to sideload, on iPhone or Android.</p>
             <StartField />
             <p className="note">Only a public address, to know where to pay. About a minute of sealing, then one small proof per round.</p>
+            {MINT ? <CopyCA mint={MINT} ticker={TICKER} /> : null}
           </div>
           <div className="heroviz">
             <div className="cap"><span>blocks → pieces → phones</span><b>proved every 5 min</b></div>
