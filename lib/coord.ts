@@ -19,7 +19,7 @@ const ASK_TTL_MS = 10 * 60_000;
 export type Seg = { id: number; root: string; chain: string; prev: string; first: number; last: number; entries: P.Entry[]; times: number[]; used: number; txs: number; cutAt: number };
 export type Device = { key: string; wallet: string; at: number; copies: string[] };
 export type Copy = { id: string; device: string; seg: number; q?: string; tip?: number; seed?: string; state: 'sealing' | 'committed' | 'active'; at: number; proofs: number; misses: number; last?: number };
-export type Round = { n: number; blockhash: string; slot: number; openedAt: number; closed?: boolean; count?: number; okCount?: number; bytes?: number; root?: string; chain?: string; memo?: string | null; budget?: number; payTx?: string[] };
+export type Round = { n: number; blockhash: string; slot: number; openedAt: number; closed?: boolean; count?: number; okCount?: number; bytes?: number; root?: string; chain?: string; prev?: string; memo?: string | null; budget?: number; payTx?: string[] };
 export type Result = { d: string; w: string; c: string; s: number; ok: boolean; ms: number; why?: string };
 export type Ask = { id: string; slot: number; seg: number; entry: P.Entry; status: 'waiting' | 'served'; at: number; by?: string; ms?: number; first?: number; nodes?: string };
 type Meta = { count: number; chain: string; next: number | null; genesis: number | null; blocks: number; txs: number };
@@ -236,7 +236,7 @@ async function prove(d: Device, b: any, arrived: number) {
   return { round: n, ms, results: out.map((x) => ({ copy: x.c, ok: x.ok, why: x.why })) };
 }
 
-const resultLeaf = (n: number, x: Result) => new TextEncoder().encode(`${n}|${x.d}|${x.c}|${x.s}|${x.ok ? 1 : 0}|${x.ok ? P.PIECE : 0}`);
+const resultLeaf = P.resultLeaf;
 
 async function boost(wallet: string): Promise<number> {
   if (!MINT) return 100;
@@ -272,8 +272,8 @@ export async function closeRounds(): Promise<void> {
       const root = P.listRoot(res.map((x) => resultLeaf(n, x)));
       const prev = (await kv('GET', k('rchain'))) ?? P.hex(new Uint8Array(32));
       const chained = P.hex(P.chainNext(P.unhex(prev), root));
-      Object.assign(r, { closed: true, count: res.length, okCount: good.length, bytes: good.length * P.PIECE, root: P.hex(root), chain: chained });
-      try { r.memo = await writeMemo(`archivers:v${P.VERSION}:round:${n}:${r.root}:${chained}:${good.length}/${res.length}`); } catch { r.memo = null; }
+      Object.assign(r, { closed: true, count: res.length, okCount: good.length, bytes: good.length * P.PIECE, root: P.hex(root), chain: chained, prev });
+      try { r.memo = await writeMemo(P.roundMemo(n, r.root!, chained, good.length, res.length)); } catch { r.memo = null; }
       try { await settle(r, good); } catch { /* a failed payment leaves the amounts owed */ }
       await setJSON(k(`rd:${n}`), r);
       await kv('SET', k('rchain'), chained);
@@ -415,6 +415,18 @@ export async function round(n: number): Promise<{ round: Round; results: Result[
   if (!r) return null;
   const results = ((await kv('LRANGE', k(`rr:${n}`), 0, -1)) as string[]).map((x) => JSON.parse(x) as Result);
   return { round: r, results };
+}
+/** Everything a stranger needs to recompute a closed round: the answers, and the chain value it was linked to. */
+export async function roundAudit(n: number) {
+  const data = await round(n);
+  if (!data || !data.round.closed) return null;
+  const r = data.round;
+  let prev = r.prev;
+  if (!prev) { // rounds closed before the link was stored: it is the chain value of the closed round before
+    const before: string[] = await kv('ZREVRANGEBYSCORE', k('rz'), `(${n}`, '-inf', 'LIMIT', 0, 1);
+    prev = before.length ? (await getJSON<Round>(k(`rd:${before[0]}`)))?.chain : P.hex(new Uint8Array(32));
+  }
+  return { n: r.n, root: r.root, chain: r.chain, prev: prev ?? null, memo: r.memo ?? null, good: r.okCount, all: r.count, signer: signerAddress(), results: data.results.map((x) => ({ d: x.d, c: x.c, s: x.s, ok: x.ok })) };
 }
 export const payments = async (limit = 20) => ((await kv('LRANGE', k('pay'), 0, limit - 1)) as string[]).map((x) => JSON.parse(x));
 

@@ -12,7 +12,7 @@ export default async function Explorer() {
   return (
     <div className="page"><div className="wrap">
       <h1>Explorer</h1>
-      <p className="lead">Every piece cut from the chain, and every round of proofs. Roots are chained: one hash fixes all pieces in order, another all closed rounds.</p>
+      <p className="lead">Every piece cut from the chain, and every round of proofs. Roots are chained: one hash fixes all pieces in order, another all closed rounds. Open a round to recompute it in your browser and compare it with its Memo, read straight from Solana.</p>
       <AskBlock sample={all.length ? all[all.length - 1].first : null} />
 
       <h2>Pieces</h2>

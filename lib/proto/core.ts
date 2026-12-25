@@ -148,6 +148,11 @@ export function listRoot(items: Uint8Array[]): Uint8Array {
   return cur[0];
 }
 
+/** One line per answer of a round. The round's results root is listRoot over these, sorted by copy id. */
+export const resultLeaf = (n: number, x: { d: string; c: string; s: number; ok: boolean }): Uint8Array => new TextEncoder().encode(`${n}|${x.d}|${x.c}|${x.s}|${x.ok ? 1 : 0}|${x.ok ? PIECE : 0}`);
+/** The Memo written on Solana when a round closes. */
+export const roundMemo = (n: number, root: string, chain: string, good: number, all: number): string => `archivers:v${VERSION}:round:${n}:${root}:${chain}:${good}/${all}`;
+
 // ───────── Seal. A copy belongs to one device key and one piece; nothing of it can be shared.
 /** I = H(2 ‖ K ‖ R ‖ w): the identity of device K's copy of the piece with root R. */
 export const copyId = (key: Uint8Array, root: Uint8Array, work = WORK): Uint8Array => H(new Uint8Array([2]), key, root, u32(work));

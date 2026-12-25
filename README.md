@@ -16,7 +16,7 @@ In 2019 Solana listed eight innovations. Seven shipped. The eighth, Archivers, w
 4. **Prove.** Every five minutes a round opens. 16 nodes are picked from a fresh blockhash and must be opened, with their Merkle paths, inside a 4 second window measured by the server.
 5. **Serve.** Anyone can ask for a block. A phone unseals the nodes that hold it, and the asker's browser checks them against the piece root.
 
-Round results are chained and written to Solana in a Memo.
+Round results are chained and written to Solana in a Memo. Each round page recomputes the root in the browser and compares it with that Memo, read from a public RPC (`components/CheckRound.tsx`, data from `/api/round/[n]`).
 
 All arithmetic is in whole numbers. The protocol lives in `lib/proto` and has no dependency on the server or the browser.
 

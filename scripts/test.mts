@@ -114,5 +114,13 @@ console.log('signatures and payments');
 }
 ok('chained piece roots depend on order', !P.eq(P.chainNext(P.chainNext(new Uint8Array(32), R), Q), P.chainNext(P.chainNext(new Uint8Array(32), Q), R)));
 
+{
+  const rs = [{ d: 'aa', c: '01', s: 0, ok: true }, { d: 'bb', c: '02', s: 0, ok: true }, { d: 'cc', c: '03', s: 1, ok: false }];
+  const root = (x: typeof rs) => P.hex(P.listRoot(x.map((y) => P.resultLeaf(7, y))));
+  ok('a round root changes when one answer is flipped', root(rs) !== root(rs.map((y, i) => (i === 2 ? { ...y, ok: true } : y))));
+  ok('a round root changes when an answer is dropped', root(rs) !== root(rs.slice(0, 2)));
+  ok('a round root depends on the round number', root(rs) !== P.hex(P.listRoot(rs.map((y) => P.resultLeaf(8, y)))));
+  ok('the memo text carries root, chain and count', P.roundMemo(7, 'r', 'c', 2, 3) === 'archivers:v1:round:7:r:c:2/3');
+}
 console.log(failed ? `\n${failed} FAILED` : '\nall passed');
 process.exit(failed ? 1 : 0);

@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { round } from '@/lib/coord';
+import { CheckRound } from '@/components/CheckRound';
 import { num, short, roundTime, mib } from '@/lib/fmt';
 
 export const dynamic = 'force-dynamic';
@@ -24,6 +25,7 @@ export default async function RoundPage({ params }: { params: Promise<{ n: strin
             {r.payTx?.length ? <><dt>Payments</dt><dd>{r.payTx.map((t) => <a key={t} href={`https://solscan.io/tx/${t}`} target="_blank" rel="noreferrer" style={{ textDecoration: 'underline', marginLeft: 8 }}>{short(t, 6)}</a>)}</dd></> : null}</> : null}
         </dl>
       </div>
+      {r.closed ? <CheckRound n={r.n} /> : null}
       <h2>Answers</h2>
       <div className="tblwrap">{results.length ? (
         <table className="tbl">

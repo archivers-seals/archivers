@@ -238,3 +238,15 @@ footer a:hover { color: var(--text); }
 .ca-l { color: var(--faint); white-space: nowrap; }
 .ca-v { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text); font-size: 12.5px; }
 .ca-c { flex: none; padding: 4px 10px; border-radius: 8px; background: #151a28; color: var(--text); font-size: 12px; min-width: 58px; text-align: center; }
+
+/* check a round */
+.chk { margin-top: 18px; border: 1px solid var(--line); border-radius: var(--r); background: var(--panel); padding: 18px; }
+.chk-head { display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap; }
+.chk-head p { color: var(--dim); font-size: 14.5px; max-width: 560px; }
+.chk ol { list-style: none; padding: 0; margin: 14px 0 0; display: grid; gap: 8px; font-size: 14.5px; }
+.chk li { display: grid; grid-template-columns: 22px 1fr; gap: 6px; align-items: start; }
+.chk li i { font-style: normal; font-family: var(--mono); color: var(--faint); }
+.chk li.ok i { color: var(--green); } .chk li.bad i { color: var(--bad); } .chk li.bad { color: var(--bad); }
+.chk li span { display: block; font-family: var(--mono); font-size: 12px; color: var(--dim); word-break: break-all; margin-top: 2px; }
+.chk .verdict { margin-top: 14px; padding-top: 12px; border-top: 1px dashed var(--line2); font-weight: 600; }
+.chk .verdict.ok { color: var(--green); } .chk .verdict.bad { color: var(--bad); }
