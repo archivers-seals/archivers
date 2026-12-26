@@ -40,6 +40,17 @@ export function CheckRound({ n }: { n: number }) {
       const root = P.hex(P.listRoot(sorted.map((x) => P.resultLeaf(a.n, x))));
       push({ ok: root === a.root, text: `${sorted.length} answer${sorted.length === 1 ? '' : 's'} hashed here into a results root`, detail: root });
       const good = sorted.filter((x) => x.ok).length;
+      // one keeper's proof, as it was sent: rebuilt challenge, 16 openings against its commitment, one node unsealed back to the piece
+      const pr = await fetch(`/api/round/${n}/proof`, { cache: 'no-store' });
+      if (pr.ok) {
+        const p = await pr.json();
+        const leaves = new Uint8Array(await (await fetch(`/api/piece/${p.seg}/leaves`)).arrayBuffer());
+        const pieceRoot = P.rootOf(P.treeOfLeaves(leaves));
+        const seed = P.roundSeed(P.b58n(p.blockhash, 32), a.n, P.unhex(p.key), P.unhex(p.nonce));
+        await new Promise((res) => setTimeout(res, 30));
+        const v = P.hex(P.copyId(P.unhex(p.key), pieceRoot)) === p.copy && sorted.some((x) => x.c === p.copy && x.ok) ? P.verifyRound(P.unhex(p.copy), P.unhex(p.q), seed, P.unb64(p.proof), leaves) : { ok: false as const, why: 'the proof does not belong to this round' };
+        push({ ok: v.ok, text: v.ok ? `A keeper’s proof verified here: 16 sealed nodes of piece ${p.seg} opened against its commitment` : `A keeper’s proof failed here: ${v.why}`, detail: `${P.unb64(p.proof).length.toLocaleString('en-US')} bytes, answered in ${p.ms} ms, copy ${short(p.copy, 8)}` });
+      }
       if (a.prev) {
         const chain = P.hex(P.chainNext(P.unhex(a.prev), P.unhex(root)));
         push({ ok: chain === a.chain, text: 'Linked to the round before it', detail: `${short(a.prev, 8)} → ${short(chain, 8)}` });

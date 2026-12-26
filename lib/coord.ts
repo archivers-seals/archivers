@@ -217,6 +217,8 @@ async function prove(d: Device, b: any, arrived: number) {
     if ((await kv('SET', k(`pv:${c.id}:${n}`), '1', 'NX', 'EX', 1800)) !== 'OK') continue;
     const v: P.Verdict = ms > P.WINDOW_MS ? { ok: false, why: `answer arrived after ${ms} ms` } : P.verifyRound(P.unhex(c.id), P.unhex(c.q), seed, P.unb64(String(p.proof)), await segLeaves(c.seg));
     const res: Result = { d: d.key, w: d.wallet, c: c.id, s: c.seg, ok: v.ok, ms, ...(v.ok ? {} : { why: v.why }) };
+    // the first accepted proof of each round is kept for a day, whole, so that anyone can verify it again
+    if (v.ok) await kv('SET', k(`sp:${n}`), JSON.stringify({ key: d.key, nonce: rec.nonce, copy: c.id, q: c.q, seg: c.seg, ms, proof: String(p.proof) }), 'NX', 'EX', 86400);
     out.push(res);
     c.last = n;
     if (v.ok) c.proofs++; else c.misses++;
@@ -397,7 +399,7 @@ export async function stats() {
   return {
     pieces: m.count, blocks: m.blocks, txs: m.txs, genesis: m.genesis, next: m.next, chain: m.chain, bytes: m.count * P.PIECE,
     proofs: Number(proofs ?? 0), served: Number(served ?? 0), paid: Number(paid ?? 0), copies: Number(copies ?? 0), lastClosed: last.length ? Number(last[0]) : null,
-    round: P.roundOf(Date.now()), durable: hasRedis(), signer: signerAddress(), treasury: treasuryAddress(), paying: await funded(), mint: MINT || null,
+    round: P.roundOf(Date.now()), verify: '/verify', durable: hasRedis(), signer: signerAddress(), treasury: treasuryAddress(), paying: await funded(), mint: MINT || null,
   };
 }
 export async function segCopies(): Promise<Map<number, number>> {
@@ -427,6 +429,13 @@ export async function roundAudit(n: number) {
     prev = before.length ? (await getJSON<Round>(k(`rd:${before[0]}`)))?.chain : P.hex(new Uint8Array(32));
   }
   return { n: r.n, root: r.root, chain: r.chain, prev: prev ?? null, memo: r.memo ?? null, good: r.okCount, all: r.count, signer: signerAddress(), results: data.results.map((x) => ({ d: x.d, c: x.c, s: x.s, ok: x.ok })) };
+}
+/** One accepted proof of a round, as the keeper sent it, with everything needed to verify it elsewhere. */
+export async function roundProof(n: number) {
+  const [sp, r] = await Promise.all([getJSON<{ key: string; nonce: string; copy: string; q: string; seg: number; ms: number; proof: string }>(k(`sp:${n}`)), getJSON<Round>(k(`rd:${n}`))]);
+  if (!sp || !r) return null;
+  const s = await seg(sp.seg);
+  return { round: n, blockhash: r.blockhash, slot: r.slot, work: P.WORK, pieceRoot: s?.root ?? null, ...sp };
 }
 export const payments = async (limit = 20) => ((await kv('LRANGE', k('pay'), 0, limit - 1)) as string[]).map((x) => JSON.parse(x));
 

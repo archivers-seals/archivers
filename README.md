@@ -18,6 +18,15 @@ In 2019 Solana listed eight innovations. Seven shipped. The eighth, Archivers, w
 
 Round results are chained and written to Solana in a Memo. Each round page recomputes the root in the browser and compares it with that Memo, read from a public RPC (`components/CheckRound.tsx`, data from `/api/round/[n]`).
 
+To check the keeper proof loop from outside, with public data only:
+
+```
+npm run verify            # the last closed round on www.archivers.site
+npm run verify -- 5994318 # a given round
+```
+
+It downloads one proof a keeper sent in that round, rebuilds the challenge from the round's Solana blockhash, verifies the openings against the keeper's commitment, then rebuilds the results root and compares it with the Memo on Solana. The same steps are described at `/verify`.
+
 All arithmetic is in whole numbers. The protocol lives in `lib/proto` and has no dependency on the server or the browser.
 
 ## Layout

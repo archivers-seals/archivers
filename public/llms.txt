@@ -1,0 +1,23 @@
+# Archivers
+
+Phones keep 1 MiB pieces of Solana's finalized history, each sealed under the device's own key, and prove every five minutes that they still hold them. Round results are written on Solana in a Memo.
+
+## How to verify the keeper proof loop from outside
+
+All data below is public JSON or binary, no account needed. Base: https://www.archivers.site
+
+- /api/stats : totals, `lastClosed` (last closed round number), `signer` (Solana address that writes the Memos)
+- /api/round/{n} : every answer of closed round n (`results`), its `root`, `prev` and `chain`, and `memo` (Solana transaction signature)
+- /api/round/{n}/proof : one proof accepted in round n exactly as the keeper sent it: `key`, `nonce`, `copy`, `q` (commitment), `seg` (piece), `proof` (base64, 25,612 bytes), `blockhash`. Kept one day.
+- /api/piece/{id} : the piece, 1,048,576 bytes
+- /api/piece/{id}/leaves : its 1,024 leaf hashes (32 bytes each)
+
+Steps:
+1. seed = SHA-256(0x07 ‖ blockhash(32) ‖ round(u64 BE) ‖ key(32) ‖ nonce(16))
+2. verify the 16 openings of `proof` against `q`, and that the first opened node unseals to a leaf of the piece (lib/proto/core.ts, verifyRound)
+3. rebuild the results root from `results` sorted by copy id (resultLeaf, listRoot) and compare with `root`
+4. read transaction `memo` on Solana: its Memo text is `archivers:v1:round:{n}:{root}:{chain}:{ok}/{all}`, signed by `signer`
+
+A script that does all four: `npm run verify` in https://github.com/archivers-seals/archivers (scripts/verify.mts).
+A page that does them in the browser: any /explorer/round/{n}, button "Check this round".
+Human-readable version of this file: /verify

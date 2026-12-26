@@ -42,6 +42,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
               <Link href="/explorer">Explorer</Link><Link href="/paper">Paper</Link><Link href="/keep">Keeper</Link>
               {X_URL ? <a href={X_URL} target="_blank" rel="noreferrer">X</a> : null}
               <a href={GITHUB_URL} target="_blank" rel="noreferrer">GitHub</a>
+              <a href="/verify">Verify</a>
             </span>
           </div>
         </footer>
